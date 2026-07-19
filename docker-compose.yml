@@ -1,0 +1,15 @@
+services:
+  logitrack:
+    build: .
+    container_name: logitrack
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - JWT_SECRET=troque_este_segredo_em_producao
+      - MAPBOX_TOKEN=
+      - ADMIN_USER=admin
+      - ADMIN_PASSWORD=admin123
+      - CORS_ORIGIN=*
+    volumes:
+      - ./backend/data:/app/backend/data

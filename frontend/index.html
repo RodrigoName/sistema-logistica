@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LogiTrack — Sistema de Logística e Rastreamento de Entregas</title>
+<meta name="description" content="Painel de despacho e rastreamento de entregas em tempo real, com geolocalização e cálculo de rotas." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Barra superior -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◎</span>
+      <span class="brand-name">LogiTrack</span>
+      <span class="brand-tag">CONTROLE&nbsp;DE&nbsp;DESPACHO</span>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="painel">Painel de Despacho</button>
+      <button class="tab-btn" data-tab="rastreio">Rastrear Entrega</button>
+    </nav>
+
+    <div class="session-box" id="sessionBox">
+      <span id="sessionLabel" class="muted">não autenticado</span>
+      <button id="btnSair" class="btn-ghost hidden">Sair</button>
+    </div>
+  </header>
+
+  <!-- ================= PAINEL (admin) ================= -->
+  <main id="view-painel" class="view active">
+
+    <!-- Tela de login -->
+    <section id="loginBox" class="login-box">
+      <div class="login-card">
+        <p class="eyebrow">ACESSO RESTRITO</p>
+        <h2>Entrar no painel</h2>
+        <p class="muted small">Use as credenciais padrão de demonstração: <code>admin</code> / <code>admin123</code></p>
+        <form id="formLogin">
+          <label>Usuário
+            <input type="text" id="loginUsuario" value="admin" required />
+          </label>
+          <label>Senha
+            <input type="password" id="loginSenha" value="admin123" required />
+          </label>
+          <button type="submit" class="btn-primary">Entrar</button>
+          <p id="loginErro" class="erro hidden"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Conteúdo do painel -->
+    <section id="painelConteudo" class="painel hidden">
+
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h3>Fila de Entregas</h3>
+          <button id="btnNovaEntrega" class="btn-primary small">+ Nova entrega</button>
+        </div>
+
+        <div class="filtros" id="filtros">
+          <button class="filtro-chip active" data-status="todos">Todos</button>
+          <button class="filtro-chip" data-status="pendente">Pendente</button>
+          <button class="filtro-chip" data-status="coletado">Coletado</button>
+          <button class="filtro-chip" data-status="em_transito">Em trânsito</button>
+          <button class="filtro-chip" data-status="entregue">Entregue</button>
+        </div>
+
+        <div id="listaEntregas" class="lista-entregas">
+          <p class="muted small pad">Carregando entregas…</p>
+        </div>
+      </aside>
+
+      <section class="mapa-area">
+        <div id="mapaPainel" class="mapa"></div>
+
+        <div id="detalheEntrega" class="detalhe-flutuante hidden">
+          <button id="fecharDetalhe" class="btn-close">×</button>
+          <p class="eyebrow" id="detCodigo">—</p>
+          <h4 id="detCliente">—</h4>
+          <p class="status-pill" id="detStatus">—</p>
+
+          <div class="detalhe-grid">
+            <div><span class="muted small">Distância</span><strong id="detDistancia">—</strong></div>
+            <div><span class="muted small">Tempo estimado</span><strong id="detDuracao">—</strong></div>
+          </div>
+
+          <div class="acoes-entrega">
+            <select id="detNovoStatus">
+              <option value="pendente">pendente</option>
+              <option value="coletado">coletado</option>
+              <option value="em_transito">em_transito</option>
+              <option value="entregue">entregue</option>
+              <option value="cancelado">cancelado</option>
+            </select>
+            <button id="btnAtualizarStatus" class="btn-secondary small">Atualizar status</button>
+            <button id="btnIniciarSimulacao" class="btn-primary small">▶ Simular rastreamento</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- ================= RASTREIO (público) ================= -->
+  <main id="view-rastreio" class="view">
+    <section class="rastreio-hero">
+      <p class="eyebrow">RASTREIO PÚBLICO</p>
+      <h2>Onde está minha encomenda?</h2>
+      <form id="formRastreio" class="rastreio-form">
+        <input type="text" id="inputCodigo" placeholder="Ex: BR482913650X" autocomplete="off" />
+        <button type="submit" class="btn-primary">Rastrear</button>
+      </form>
+      <p id="rastreioErro" class="erro hidden"></p>
+    </section>
+
+    <section id="rastreioResultado" class="rastreio-resultado hidden">
+      <div class="rastreio-info">
+        <p class="eyebrow" id="rCodigo">—</p>
+        <p class="status-pill" id="rStatus">—</p>
+
+        <ol class="timeline" id="rTimeline"></ol>
+
+        <div class="detalhe-grid">
+          <div><span class="muted small">Distância</span><strong id="rDistancia">—</strong></div>
+          <div><span class="muted small">Tempo estimado</span><strong id="rDuracao">—</strong></div>
+        </div>
+      </div>
+      <div id="mapaRastreio" class="mapa mapa-rastreio"></div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    Desenvolvido por <strong>Rodrigo Ferreira da Silva</strong> — Sistema de Logística (Rastreamento de Entregas)
+  </footer>
+</div>
+
+<!-- Modal nova entrega -->
+<div id="modalNovaEntrega" class="modal hidden">
+  <div class="modal-card">
+    <button id="fecharModal" class="btn-close">×</button>
+    <p class="eyebrow">NOVO DESPACHO</p>
+    <h3>Criar entrega</h3>
+    <form id="formNovaEntrega">
+      <label>Cliente
+        <input type="text" id="fCliente" placeholder="Nome do cliente" required />
+      </label>
+
+      <label>Motorista
+        <select id="fMotorista" required></select>
+      </label>
+
+      <div class="grid-2">
+        <label>Origem — latitude <input type="number" step="any" id="fOrigemLat" required /></label>
+        <label>Origem — longitude <input type="number" step="any" id="fOrigemLng" required /></label>
+        <label>Origem — endereço <input type="text" id="fOrigemEnd" placeholder="Endereço de coleta" /></label>
+        <label>Destino — latitude <input type="number" step="any" id="fDestinoLat" required /></label>
+        <label>Destino — longitude <input type="number" step="any" id="fDestinoLng" required /></label>
+        <label>Destino — endereço <input type="text" id="fDestinoEnd" placeholder="Endereço de entrega" /></label>
+      </div>
+      <p class="muted small">Dica: clique no mapa do painel para preencher rapidamente (primeiro clique = origem, segundo = destino).</p>
+      <button type="submit" class="btn-primary">Calcular rota e criar</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
